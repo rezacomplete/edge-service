@@ -38,6 +38,7 @@ spring:
               max-life-time: 60s
           default-filters:
             - SaveSession
+            - TokenRelay
             - name: RequestRateLimiter
               args:
                 key-resolver: "#{@keyResolver}"
