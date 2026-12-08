@@ -4,27 +4,38 @@ server:
     connection-timeout: 2s
     idle-timeout: 15s
   shutdown: graceful
+  reactive:
+    session:
+      timeout: 10m
 
 spring:
-  session:
-    store-type: redis
-    timeout: 10m
-    redis:
-      namespace: polar:edge
-  data:
-    redis:
-      connect-timeout: 2s
-      host: localhost
-      port: 6379
-      timeout: 1s
   application:
     name: edge-service
   lifecycle:
     timeout-per-shutdown-phase: 15s
+  config:
+    import: "optional:configserver:"
   cloud:
+    config:
+      uri: http://localhost:8888
+      request-connect-timeout: 5000 # 5s
+      request-read-timeout: 5000 # 5s
+      fail-fast: false # In production, set to true
+      retry:
+        max-attempts: 6
+        initial-interval: 1000 # 1s
+        max-interval: 2000 # 2s
+        multiplier: 1.1
     gateway:
       server:
         webflux:
+          httpclient:
+            connect-timeout: 2000 # 2s
+            response-timeout: 5s
+            pool:
+              type: elastic
+              max-idle-time: 15s
+              max-life-time: 60s
           default-filters:
             - SaveSession
             - name: RequestRateLimiter
@@ -44,10 +55,11 @@ spring:
                   maxBackoff: 500ms
                   factor: 2
                   basedOnPreviousValue: false
-          httpclient:
-            connect-timeout: 2000
-            response-timeout: 5s
           routes:
+            - id: spa-route
+              uri: "${SPA_URL:http://localhost:9004}"
+              predicates:
+                - Path=/,/*.css,/*.js,/favicon.ico
             - id: catalog-route
               uri: ${CATALOG_SERVICE_URL:http://localhost:9001}
               predicates:
@@ -65,6 +77,28 @@ spring:
                 - name: CircuitBreaker
                   args:
                     name: orderCircuitBreaker
+  data:
+    redis:
+      connect-timeout: 2s
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: 6379
+      timeout: 1s
+  session:
+    timeout: 10m
+    data:
+      redis:
+        namespace: polar:edge
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: edge-service
+            client-secret: polar-keycloak-secret
+            scope: openid
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8080/realms/PolarBookshop
 
 resilience4j:
   circuitbreaker:
@@ -79,6 +113,6 @@ resilience4j:
       default:
         timeoutDuration: 5s
 
-logging:
-  level:
-    io.github.resilience4j: DEBUG
+#logging:
+#  level:
+#    io.github.resilience4j: DEBUG
