@@ -9,6 +9,9 @@ server:
       timeout: 10m
 
 spring:
+  output:
+    ansi:
+      enabled: always
   application:
     name: edge-service
   lifecycle:
