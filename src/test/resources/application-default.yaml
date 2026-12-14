@@ -1,0 +1,19 @@
+# Avoid contacting Keycloak for discovery when starting on the test classpath.
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: test-keycloak
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          test-keycloak:
+            authorization-uri: ${test.oidc}/auth
+            token-uri: ${test.oidc}/token
+            jwk-set-uri: ${test.oidc}/certs
+            user-info-uri: ${test.oidc}/userinfo
+            user-name-attribute: sub
+
+test.oidc: http://localhost:8080/realms/PolarBookshop/protocol/openid-connect
